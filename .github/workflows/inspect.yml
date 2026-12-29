@@ -1,0 +1,56 @@
+name: Inspect Game ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Inspect ZIP
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          files = list(Path(".").rglob("3d-open-world-horror-game (2).zip"))
+
+          if not files:
+              print("ERROR: ZIP FILE NOT FOUND")
+              raise SystemExit(1)
+
+          zip_path = files[0]
+          print("ZIP FOUND:", zip_path)
+
+          with zipfile.ZipFile(zip_path) as z:
+              names = z.namelist()
+
+          print("\n--- ZIP FILE CONTENTS ---")
+          for name in names[:150]:
+              print(name)
+
+          print("\n--- ENGINE DETECTION ---")
+
+          paths = [n.lower() for n in names]
+
+          checks = {
+              "Unity": ["/assets/", "projectsettings/"],
+              "Unreal Engine": [".uproject"],
+              "Godot": [".godot/", ".tscn", "project.godot"],
+              "Android Native": ["build.gradle", "androidmanifest.xml"],
+              "Web Game": ["index.html", "package.json"],
+              "Flutter": ["pubspec.yaml"],
+              "GameMaker": [".yyp"],
+          }
+
+          for engine, markers in checks.items():
+              found = [m for m in markers if any(m in p for p in paths)]
+              if found:
+                  print(engine, "POSSIBLE MATCH:", found)
+
+          print("\nINSPECTION COMPLETE")
+          PY
